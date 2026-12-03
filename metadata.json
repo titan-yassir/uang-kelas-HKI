@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "ClientVault",
+  "description": "Penyimpanan dokumen dan file pribadi yang aman, bersih, dan terisolasi untuk setiap pengguna.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

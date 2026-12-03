@@ -1,0 +1,357 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'provider', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'provider', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.provider in ['password', 'google.com']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVaultFile(data, userId, fileId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'mimeType', 'size', 'category', 'storageKey', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'mimeType', 'size', 'category', 'storageKey', 'notes', 'createdAt', 'updatedAt'])
+        && data.id is string
+        && data.id == fileId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 255
+        && data.mimeType is string
+        && data.mimeType.size() >= 1
+        && data.mimeType.size() <= 128
+        && data.size is number
+        && data.size >= 0
+        && data.size <= 20971520
+        && data.category in ['dokumen', 'media', 'arsip']
+        && data.storageKey is string
+        && data.storageKey.size() >= 1
+        && data.storageKey.size() <= 128
+        && isValidId(data.storageKey)
+        && data.notes is string
+        && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFinanceAccount(data, userId, accountId) {
+      return data.keys().hasAll(['id', 'ownerId', 'label', 'holderName', 'last4', 'cardType', 'balance', 'monthlyLimit', 'frozen', 'expiry', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'label', 'holderName', 'last4', 'cardType', 'balance', 'monthlyLimit', 'frozen', 'expiry', 'createdAt', 'updatedAt'])
+        && data.id is string
+        && data.id == accountId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.label is string
+        && data.label.size() >= 1
+        && data.label.size() <= 80
+        && data.holderName is string
+        && data.holderName.size() >= 1
+        && data.holderName.size() <= 100
+        && data.last4 is string
+        && data.last4.size() == 4
+        && data.last4.matches('^[0-9]{4}$')
+        && data.cardType in ['virtual', 'physical']
+        && data.balance is number
+        && data.balance >= 0
+        && data.balance <= 1000000000
+        && data.monthlyLimit is number
+        && data.monthlyLimit >= 10
+        && data.monthlyLimit <= 1000000000
+        && data.frozen is bool
+        && data.expiry is string
+        && data.expiry.size() == 5
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFinanceTransaction(data, userId, transactionId) {
+      return data.keys().hasAll(['id', 'ownerId', 'accountId', 'title', 'category', 'direction', 'amount', 'status', 'reference', 'note', 'location', 'occurredAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'accountId', 'title', 'category', 'direction', 'amount', 'status', 'reference', 'note', 'location', 'occurredAt', 'createdAt', 'updatedAt'])
+        && data.id is string
+        && data.id == transactionId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.accountId is string
+        && isValidId(data.accountId)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && data.category in ['groceries', 'shopping', 'dining', 'bills', 'transport', 'topup', 'transfer']
+        && data.direction in ['debit', 'credit']
+        && data.amount is number
+        && data.amount > 0
+        && data.amount <= 100000000
+        && data.status in ['completed', 'reported']
+        && data.reference is string
+        && data.reference.size() >= 1
+        && data.reference.size() <= 40
+        && data.note is string
+        && data.note.size() <= 240
+        && data.location is string
+        && data.location.size() <= 120
+        && data.occurredAt is number
+        && data.occurredAt >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFinanceContact(data, userId, contactId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'handle', 'initials', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'handle', 'initials', 'createdAt', 'updatedAt'])
+        && data.id is string
+        && data.id == contactId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.handle is string
+        && data.handle.size() >= 1
+        && data.handle.size() <= 80
+        && data.initials is string
+        && data.initials.size() >= 1
+        && data.initials.size() <= 4
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. User Profile Collection (PII Isolated to Owner Only)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().provider == existing().provider
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+
+      allow delete: if false;
+
+      // 5. User Files Subcollection (Master Gate & Owner Isolated)
+      match /files/{fileId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(fileId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(fileId)
+          && isValidVaultFile(incoming(), userId, fileId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(fileId)
+          && isValidVaultFile(incoming(), userId, fileId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().mimeType == existing().mimeType
+          && incoming().size == existing().size
+          && incoming().storageKey == existing().storageKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['category', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'notes', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(fileId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // 6. Finance Accounts & Cards Subcollection
+      match /financeAccounts/{accountId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(accountId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(accountId)
+          && isValidFinanceAccount(incoming(), userId, accountId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(accountId)
+          && isValidFinanceAccount(incoming(), userId, accountId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().last4 == existing().last4
+          && incoming().cardType == existing().cardType
+          && incoming().expiry == existing().expiry
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['frozen', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['monthlyLimit', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['label', 'monthlyLimit', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(accountId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // 7. Finance Transactions Subcollection
+      match /transactions/{transactionId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(transactionId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(transactionId)
+          && isValidFinanceTransaction(incoming(), userId, transactionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(transactionId)
+          && isValidFinanceTransaction(incoming(), userId, transactionId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().accountId == existing().accountId
+          && incoming().title == existing().title
+          && incoming().category == existing().category
+          && incoming().amount == existing().amount
+          && incoming().direction == existing().direction
+          && incoming().reference == existing().reference
+          && incoming().occurredAt == existing().occurredAt
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status != 'reported'
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['note', 'updatedAt'])
+          );
+
+        allow delete: if false;
+      }
+
+      // 8. Finance Contacts Subcollection
+      match /contacts/{contactId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(contactId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(contactId)
+          && isValidFinanceContact(incoming(), userId, contactId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(contactId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

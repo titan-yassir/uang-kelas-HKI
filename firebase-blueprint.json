@@ -1,0 +1,351 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil akun pengguna terisolasi yang menyimpan informasi dasar akun ClientVault.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID unik pengguna dari Firebase Auth."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Nama tampilan lengkap pengguna."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Alamat email terverifikasi milik pengguna."
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["password", "google.com"],
+          "description": "Metode masuk utama akun pengguna."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan profil akun (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan profil terakhir (server timestamp)."
+        }
+      },
+      "required": ["uid", "displayName", "email", "provider", "createdAt", "updatedAt"]
+    },
+    "VaultFile": {
+      "title": "VaultFile",
+      "description": "Metadata file milik pengguna termasuk nama, ukuran, tipe MIME, kategori, dan tanggal unggah.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID unik dokumen metadata file."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID pemilik file yang harus cocok dengan pengguna terautentikasi."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "description": "Nama file asli yang diunggah."
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Tipe MIME file."
+        },
+        "size": {
+          "type": "number",
+          "description": "Ukuran file dalam byte (0 hingga 20971520)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["dokumen", "media", "arsip"],
+          "description": "Kategori pengelompokan file."
+        },
+        "storageKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Kunci penyimpanan aman di server untuk mengambil/menghapus file."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Catatan singkat opsional untuk file."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Tanggal dan waktu unggah file (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Tanggal dan waktu pembaruan metadata terakhir (server timestamp)."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "mimeType",
+        "size",
+        "category",
+        "storageKey",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FinanceAccount": {
+      "title": "FinanceAccount",
+      "description": "Akun saldo dan kartu virtual/fisik milik pengguna di modul Keuangan.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "holderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "last4": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "cardType": {
+          "type": "string",
+          "enum": ["virtual", "physical"]
+        },
+        "balance": {
+          "type": "number"
+        },
+        "monthlyLimit": {
+          "type": "number"
+        },
+        "frozen": {
+          "type": "boolean"
+        },
+        "expiry": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "label",
+        "holderName",
+        "last4",
+        "cardType",
+        "balance",
+        "monthlyLimit",
+        "frozen",
+        "expiry",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FinanceTransaction": {
+      "title": "FinanceTransaction",
+      "description": "Catatan transaksi keuangan, pembayaran, top up, dan transfer milik pengguna.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["groceries", "shopping", "dining", "bills", "transport", "topup", "transfer"]
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["debit", "credit"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "reported"]
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "location": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "occurredAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "accountId",
+        "title",
+        "category",
+        "direction",
+        "amount",
+        "status",
+        "reference",
+        "note",
+        "location",
+        "occurredAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FinanceContact": {
+      "title": "FinanceContact",
+      "description": "Kontak penerima transfer cepat di modul Keuangan.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "initials": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "name", "handle", "initials", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Menyimpan data akun spesifik pengguna yang hanya dapat diakses oleh pemiliknya."
+    },
+    "/users/{userId}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/VaultFile" },
+      "description": "Menyimpan metadata file milik pengguna yang terikat pada dokumen induk pengguna."
+    },
+    "/users/{userId}/financeAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/FinanceAccount" },
+      "description": "Menyimpan kartu virtual/fisik serta saldo akun keuangan milik pengguna."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/FinanceTransaction" },
+      "description": "Menyimpan riwayat transaksi keuangan milik pengguna."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/FinanceContact" },
+      "description": "Menyimpan daftar kontak penerima transfer milik pengguna."
+    }
+  }
+}
